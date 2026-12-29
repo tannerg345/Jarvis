@@ -45,6 +45,36 @@ final class ButlerTests: XCTestCase {
         XCTAssertTrue(reply.contains("I'll remind you to stretch on "), reply)
     }
 
+    func testConfirmReminderInSeconds() {
+        let now = date(11, 14, 30)
+        XCTAssertEqual(butler.confirmReminder("stretch", at: now.addingTimeInterval(10), now: now),
+                       "Very good, sir. I'll remind you to stretch in 10 seconds.")
+        XCTAssertEqual(butler.confirmReminder("", at: now.addingTimeInterval(1), now: now),
+                       "Very good, sir. I'll remind you in 1 second.")
+    }
+
+    func testConfirmReminderWithinTheHourGivesBoth() {
+        let now = date(11, 14, 30)
+        let reply = butler.confirmReminder("stretch", at: now.addingTimeInterval(20 * 60), now: now)
+        XCTAssertTrue(reply.hasPrefix("Very good, sir. I'll remind you to stretch in 20 minutes, at "), reply)
+        XCTAssertTrue(reply.contains("2:50"), reply)
+    }
+
+    func testDurationWords() {
+        XCTAssertEqual(butler.duration(1), "1 second")
+        XCTAssertEqual(butler.duration(45), "45 seconds")
+        XCTAssertEqual(butler.duration(90), "1 minute 30 seconds")
+        XCTAssertEqual(butler.duration(1800), "30 minutes")
+        XCTAssertEqual(butler.duration(5400), "1 hour 30 minutes")
+        XCTAssertEqual(butler.duration(3605), "1 hour")
+        XCTAssertEqual(butler.duration(2 * 86400 + 3600), "2 days 1 hour")
+    }
+
+    func testEmptyTaskNotification() {
+        XCTAssertEqual(butler.reminderNotificationBody(""),
+                       "Pardon the interruption, sir — here is the reminder you asked for.")
+    }
+
     func testAboutPhrasing() {
         XCTAssertTrue(butler.confirmReminder("about the meeting", at: date(11, 16, 0), now: date(11, 14, 0))
             .contains("remind you about the meeting"))

@@ -64,14 +64,14 @@ struct TodayView: View {
                 GroupBox("Upcoming reminders") {
                     VStack(alignment: .leading, spacing: 8) {
                         if model.upcomingReminders.isEmpty {
-                            Text("None scheduled. Try \"remind me to stretch in 20 minutes\".")
+                            Text("None scheduled. Try \"remind me to stretch in 10 seconds\".")
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(model.upcomingReminders) { reminder in
                             HStack {
                                 Image(systemName: "bell")
                                     .foregroundStyle(.secondary)
-                                Text(reminder.text)
+                                Text(reminder.displayText)
                                 Spacer()
                                 Text(model.butler.when(reminder.fireAt, now: Date()))
                                     .foregroundStyle(.secondary)
@@ -293,7 +293,7 @@ struct MenuBarView: View {
                 .font(.headline)
 
             if let next = model.upcomingReminders.first {
-                Label("\(next.text) — \(model.butler.when(next.fireAt, now: Date()))", systemImage: "bell")
+                Label("\(next.displayText) — \(model.butler.when(next.fireAt, now: Date()))", systemImage: "bell")
             } else {
                 Text("No reminders scheduled.")
                     .foregroundStyle(.secondary)

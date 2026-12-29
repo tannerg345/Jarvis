@@ -52,6 +52,11 @@ public struct Reminder: Identifiable, Equatable {
         self.fireAt = fireAt
         self.createdAt = createdAt
     }
+
+    /// What to show in lists: the task, or "Reminder" if none was given.
+    public var displayText: String {
+        text.isEmpty ? "Reminder" : text
+    }
 }
 
 /// One line of the command history: what was asked and how JARVIS replied.

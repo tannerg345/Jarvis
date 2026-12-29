@@ -94,6 +94,94 @@ final class CommandParserTests: XCTestCase {
         XCTAssertEqual(parser.parse("remind me in 20000 hours to x", now: now), .remindMissingTime)
     }
 
+    func testReminderInSeconds() {
+        XCTAssertEqual(
+            parser.parse("remind me in 10 seconds to stretch", now: now),
+            .remind(text: "stretch", at: now.addingTimeInterval(10))
+        )
+        XCTAssertEqual(
+            parser.parse("remind me to stretch in 10 seconds", now: now),
+            .remind(text: "stretch", at: now.addingTimeInterval(10))
+        )
+        XCTAssertEqual(
+            parser.parse("remind me to drink water in 30 secs", now: now),
+            .remind(text: "drink water", at: now.addingTimeInterval(30))
+        )
+        XCTAssertEqual(
+            parser.parse("remind me in 45s to check the oven", now: now),
+            .remind(text: "check the oven", at: now.addingTimeInterval(45))
+        )
+        XCTAssertEqual(
+            parser.parse("remind me in 1 second to blink", now: now),
+            .remind(text: "blink", at: now.addingTimeInterval(1))
+        )
+    }
+
+    func testReminderWithoutTask() {
+        XCTAssertEqual(parser.parse("remind me in 10 seconds", now: now),
+                       .remind(text: "", at: now.addingTimeInterval(10)))
+        XCTAssertEqual(parser.parse("set a reminder for 5 minutes", now: now),
+                       .remind(text: "", at: now.addingTimeInterval(300)))
+        XCTAssertEqual(parser.parse("remind me at 5pm", now: now),
+                       .remind(text: "", at: date(2026, 11, 11, 17, 0)))
+    }
+
+    func testEverydayDurations() {
+        let cases: [(String, TimeInterval)] = [
+            ("remind me in a minute to stretch", 60),
+            ("remind me in half a minute to stretch", 30),
+            ("remind me in a minute and a half to stretch", 90),
+            ("remind me in half an hour to stretch", 1800),
+            ("remind me in a half hour to stretch", 1800),
+            ("remind me in a quarter of an hour to stretch", 900),
+            ("remind me in an hour to stretch", 3600),
+            ("remind me in an hour and a half to stretch", 5400),
+            ("remind me in 1 hour and 30 minutes to stretch", 5400),
+            ("remind me in 1 hour 30 minutes to stretch", 5400),
+            ("remind me in 1h30m to stretch", 5400),
+            ("remind me in 2.5 hours to stretch", 9000),
+            ("remind me in 2 and a half hours to stretch", 9000),
+            ("remind me in 1 minute 30 seconds to stretch", 90),
+            ("remind me in ten seconds to stretch", 10),
+            ("remind me in twenty five minutes to stretch", 1500),
+            ("remind me in twenty-one minutes to stretch", 1260),
+            ("remind me in a couple of minutes to stretch", 120),
+            ("remind me in a few minutes to stretch", 180),
+            ("remind me in 2 days to stretch", 2 * 86400),
+            ("remind me in a week to stretch", 7 * 86400),
+            ("remind me to stretch in 90 seconds", 90),
+            ("remind me after 10 seconds to stretch", 10),
+            ("set a reminder for 10 seconds to stretch", 10),
+            ("set a reminder to stretch in 10 seconds", 10),
+        ]
+        for (input, seconds) in cases {
+            XCTAssertEqual(parser.parse(input, now: now),
+                           .remind(text: "stretch", at: now.addingTimeInterval(seconds)), input)
+        }
+    }
+
+    func testTaskContainingIn() {
+        XCTAssertEqual(
+            parser.parse("remind me to check in with Mom in 10 minutes", now: now),
+            .remind(text: "check in with Mom", at: now.addingTimeInterval(600))
+        )
+        XCTAssertEqual(parser.parse("remind me to put the clothes in the dryer", now: now), .remindMissingTime)
+    }
+
+    func testParseDuration() {
+        XCTAssertEqual(CommandParser.parseDuration("10 seconds"), 10)
+        XCTAssertEqual(CommandParser.parseDuration("2 hours, 15 minutes"), 8100)
+        XCTAssertNil(CommandParser.parseDuration("the morning"))
+        XCTAssertNil(CommandParser.parseDuration("10"))
+        XCTAssertNil(CommandParser.parseDuration("seconds"))
+        XCTAssertNil(CommandParser.parseDuration("0 seconds"))
+    }
+
+    func testSecondsOutOfRange() {
+        XCTAssertEqual(parser.parse("remind me in 0 seconds to x", now: now), .remindMissingTime)
+        XCTAssertEqual(parser.parse("remind me in 8 days to x", now: now), .remindMissingTime)
+    }
+
     // MARK: - Clock-time reminders
 
     func testReminderAtTimeFirst() {
@@ -167,6 +255,15 @@ final class CommandParserTests: XCTestCase {
 
     func testReminderWithoutTime() {
         XCTAssertEqual(parser.parse("remind me to stretch", now: now), .remindMissingTime)
+    }
+
+    func testClockWords() {
+        XCTAssertEqual(parser.parse("remind me at 5 o'clock to stretch", now: now),
+                       .remind(text: "stretch", at: date(2026, 11, 11, 17, 0)))
+        XCTAssertEqual(parser.parse("set a reminder for 5pm to stretch", now: now),
+                       .remind(text: "stretch", at: date(2026, 11, 11, 17, 0)))
+        XCTAssertEqual(parser.parse("remind me to stretch at noon", now: now),
+                       .remind(text: "stretch", at: date(2026, 11, 12, 12, 0)))
     }
 
     func testAboutPhrasing() {

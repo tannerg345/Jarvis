@@ -28,7 +28,7 @@ public struct Butler {
     public func help() -> String {
         """
         At your service\(comma). For now I can:
-        • Set reminders — "remind me to stretch in 20 minutes" or "remind me at 5pm to go to the gym"
+        • Set reminders — "remind me to stretch in 10 seconds", "remind me in half an hour to eat" or "remind me at 5pm to go to the gym"
         • Open a section — "open fitness", "show calendar"
         • Show your briefing — "briefing"
         • Open settings — "settings"
@@ -41,7 +41,7 @@ public struct Butler {
     }
 
     public func needTime() -> String {
-        "Certainly\(comma) — when shall I remind you? For example: \"remind me to stretch in 20 minutes\" or \"remind me at 5pm to stretch\"."
+        "Certainly\(comma) — when shall I remind you? For example: \"remind me to stretch in 10 seconds\", \"in half an hour\", or \"at 5pm\"."
     }
 
     public func thanks() -> String {
@@ -60,8 +60,37 @@ public struct Butler {
         "Your briefing\(comma)."
     }
 
+    /// "I'll remind you to stretch in 10 seconds." For anything under an
+    /// hour away it says how long until then as well as the clock time.
     public func confirmReminder(_ text: String, at date: Date, now: Date) -> String {
-        "Very good\(comma). I'll \(remindPhrase(text)) \(when(date, now: now))."
+        let seconds = Int(date.timeIntervalSince(now).rounded())
+        let whenText: String
+        if seconds < 60 {
+            whenText = "in \(duration(seconds))"
+        } else if seconds < 3600 {
+            whenText = "in \(duration(seconds)), \(when(date, now: now))"
+        } else {
+            whenText = when(date, now: now)
+        }
+        return "Very good\(comma). I'll \(remindPhrase(text)) \(whenText)."
+    }
+
+    /// A length of time in words: "10 seconds", "1 minute 30 seconds",
+    /// "2 hours 15 minutes", "3 days". At most two units; seconds are
+    /// dropped once it is an hour or more.
+    public func duration(_ totalSeconds: Int) -> String {
+        let total = max(0, totalSeconds)
+        let parts: [(Int, String)] = [
+            (total / 86400, "day"),
+            (total % 86400 / 3600, "hour"),
+            (total % 3600 / 60, "minute"),
+            (total >= 3600 ? 0 : total % 60, "second"),
+        ]
+        let words = parts
+            .filter { $0.0 > 0 }
+            .prefix(2)
+            .map { "\($0.0) \($0.1)\($0.0 == 1 ? "" : "s")" }
+        return words.isEmpty ? "0 seconds" : words.joined(separator: " ")
     }
 
     public func reminderCancelled(_ text: String) -> String {
@@ -69,6 +98,9 @@ public struct Butler {
     }
 
     public func reminderNotificationBody(_ text: String) -> String {
+        if text.isEmpty {
+            return "Pardon the interruption\(comma) — here is the reminder you asked for."
+        }
         if text.lowercased().hasPrefix("about ") {
             return "Pardon the interruption\(comma) — a reminder \(text)."
         }
@@ -136,7 +168,8 @@ public struct Butler {
     }
 
     private func remindPhrase(_ text: String) -> String {
-        text.lowercased().hasPrefix("about ") ? "remind you \(text)" : "remind you to \(text)"
+        if text.isEmpty { return "remind you" }
+        return text.lowercased().hasPrefix("about ") ? "remind you \(text)" : "remind you to \(text)"
     }
 
     private func format(_ date: Date, template: String) -> String {
